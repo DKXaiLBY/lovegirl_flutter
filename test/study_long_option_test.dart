@@ -116,6 +116,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('dark review actions have contrast from the first enabled frame',
+      (tester) async {
+    final workspace = _Workspace(const [
+      StudyCard(
+        id: 'dark-review',
+        subject: StudySubject.politics,
+        title: '第一章',
+        reference: '',
+        notes: '阅读样本',
+        questions: [_question],
+      ),
+    ]);
+    addTearDown(workspace.dispose);
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData.dark(useMaterial3: true),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
+      home: StudyReview(workspace: workspace, cards: workspace.cards),
+    ));
+    await tester.tap(find.text('另一个选项'));
+    await tester.pump();
+
+    void expectLegibleAction(String label) {
+      final text = find.text(label);
+      final button = find.widgetWithText(FilledButton, label);
+      final surface =
+          find.descendant(of: button, matching: find.byType(Material));
+      final ink = DefaultTextStyle.of(tester.element(text)).style.color!;
+      final background = tester.widget<Material>(surface.first).color!;
+      final paintedInk = Color.alphaBlend(ink, background);
+      expect(
+        (background.computeLuminance() + .05) /
+            (paintedInk.computeLuminance() + .05),
+        greaterThan(4.5),
+      );
+    }
+
+    expectLegibleAction('提交答案');
+    await tester.tap(find.text('提交答案'));
+    await tester.pump();
+    expectLegibleAction('完成考点');
+  });
+
   testWidgets('a lesson opens its notes before its own practice',
       (tester) async {
     final workspace = _Workspace([
@@ -390,6 +435,46 @@ void main() {
     final tomorrow = studyDay(DateTime(now.year, now.month, now.day + 1));
     expect(workspace.saves.single.dueOn, tomorrow);
     expect(find.text('明天再练 · $tomorrow'), findsOneWidget);
+  });
+
+  testWidgets('two mistakes schedule a single topic for the next day',
+      (tester) async {
+    final workspace = _Workspace(const [
+      StudyCard(
+        id: 'topic-review',
+        subject: StudySubject.politics,
+        title: '实践与认识',
+        reference: '',
+        notes: '阅读样本',
+        questions: [_question, _question],
+      ),
+    ]);
+    addTearDown(workspace.dispose);
+    await tester.pumpWidget(MaterialApp(
+        home: StudyReview(workspace: workspace, cards: workspace.cards)));
+    for (final action in ['下一题', '完成考点']) {
+      await tester.tap(find.text('另一个选项'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('提交答案'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    final reviewed = workspace.saves.single;
+    expect(reviewed.attempts, 1);
+    final today = DateTime.now();
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
+    expect(workspace.due(today), isEmpty);
+    expect(workspace.due(tomorrow).map((card) => card.id), ['topic-review']);
+
+    var card = reviewed;
+    var date = tomorrow;
+    for (final days in [3, 7, 14, 14]) {
+      card = card.afterReview(true, date);
+      date = DateTime(date.year, date.month, date.day + days);
+      expect(card.dueOn, studyDay(date));
+    }
   });
 
   testWidgets(

@@ -475,6 +475,7 @@ class _StudyReviewState extends State<StudyReview> {
                   ),
                 Expanded(
                   child: FilledButton(
+                    style: const ButtonStyle(animationDuration: Duration.zero),
                     onPressed: _saving
                         ? null
                         : answer == null
