@@ -71,7 +71,8 @@ class _StudyScreenState extends State<StudyScreen> {
   void _review(StudyWorkspace workspace, List<StudyCard> cards) {
     if (cards.isEmpty) return;
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => StudyReview(workspace: workspace, cards: cards),
+      builder: (_) =>
+          StudyReview(workspace: workspace, cards: cards, revisitNotes: true),
     ));
   }
 

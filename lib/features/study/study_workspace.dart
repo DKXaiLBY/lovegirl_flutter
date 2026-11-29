@@ -48,6 +48,8 @@ class StudyPageReference {
       };
 }
 
+typedef StudyExplanation = ({String title, String detail, String quote});
+
 class StudyQuestion {
   const StudyQuestion({
     required this.kind,
@@ -369,6 +371,7 @@ class StudyWorkspace extends ChangeNotifier {
     int? questionIndex,
     List<String> selected = const [],
     bool web = false,
+    String? step,
   }) async {
     final response = await _api.askStudyCoach({
       'owner': account,
@@ -378,8 +381,31 @@ class StudyWorkspace extends ChangeNotifier {
       'history': history,
       'selected': selected,
       'web': web,
+      if (step != null) 'step': step,
     });
     return Map<String, dynamic>.from(response.data['data'] as Map);
+  }
+
+  Future<List<StudyExplanation>> explainPractice({
+    required String cardId,
+    required int questionIndex,
+    required List<String> selected,
+  }) async {
+    final response = await _api.askStudyCoach({
+      'owner': account,
+      'cardId': cardId,
+      'questionIndex': questionIndex,
+      'selected': selected,
+      'mode': 'explain',
+    });
+    return [
+      for (final step in response.data['data']['steps'] as List)
+        (
+          title: step['title'] as String,
+          detail: step['detail'] as String,
+          quote: step['quote'] as String,
+        ),
+    ];
   }
 
   Future<({String title, List<StudyCard> cards})> generateChapter(

@@ -13,12 +13,14 @@ class StudyCoach extends StatefulWidget {
     required this.card,
     this.questionIndex,
     this.selected = const [],
+    this.step,
   });
 
   final StudyWorkspace workspace;
   final StudyCard card;
   final int? questionIndex;
   final List<String> selected;
+  final String? step;
 
   @override
   State<StudyCoach> createState() => _StudyCoachState();
@@ -77,6 +79,7 @@ class _StudyCoachState extends State<StudyCoach> {
         questionIndex: widget.questionIndex,
         selected: widget.selected,
         web: web,
+        step: widget.step,
       );
       if (!mounted) return;
       setState(() {
@@ -157,7 +160,7 @@ class _StudyCoachState extends State<StudyCoach> {
     final colors = theme.colorScheme;
     final busy = _pending != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('问 AI')),
+      appBar: AppBar(title: Text(widget.step == null ? '问 AI' : '问这一步')),
       body: SafeArea(
         top: false,
         child: Column(children: [
@@ -165,7 +168,7 @@ class _StudyCoachState extends State<StudyCoach> {
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text(widget.card.title,
+              child: Text(widget.step?.split('\n').first ?? widget.card.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall),
@@ -189,12 +192,16 @@ class _StudyCoachState extends State<StudyCoach> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: ActionChip(
-                      onPressed: () => _send(widget.questionIndex == null
-                          ? '用简单的话解释这个考点'
-                          : '这道题为什么这么选？'),
-                      label: Text(widget.questionIndex == null
-                          ? '换个说法解释'
-                          : '这道题为什么这么选？'),
+                      onPressed: () => _send(widget.step != null
+                          ? '用简单的话再讲一下这一步'
+                          : widget.questionIndex == null
+                              ? '用简单的话解释这个考点'
+                              : '这道题为什么这么选？'),
+                      label: Text(widget.step != null
+                          ? '再讲一下这一步'
+                          : widget.questionIndex == null
+                              ? '换个说法解释'
+                              : '这道题为什么这么选？'),
                     ),
                   ),
               ],
@@ -210,8 +217,8 @@ class _StudyCoachState extends State<StudyCoach> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                IconButton(
-                  tooltip: '联网查一下',
+                IconButton.filledTonal(
+                  tooltip: _web ? '关闭联网' : '联网查一下',
                   isSelected: _web,
                   selectedIcon: const Icon(Icons.language),
                   icon: const Icon(Icons.language_outlined),

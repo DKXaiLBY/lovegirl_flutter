@@ -89,7 +89,7 @@ class StudyLesson extends StatelessWidget {
                                           workspace: workspace, card: card))),
                         ),
                 child: Text(hasPractice
-                    ? '练习本节 · ${card.questions.length} 题'
+                    ? '本节练习 · ${card.questions.length} 题'
                     : '添加练习题'),
               ),
               if (workspace.coachAvailable)
